@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Catalogue — Book Search</title>
+
+  <!-- Google Fonts: Playfair Display (display) + DM Sans (body) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ===================================================
+       CSS CUSTOM PROPERTIES (Design Tokens)
+       =================================================== */
+    :root {
+      --cream:      #f5f0e8;
+      --parchment:  #ede5d0;
+      --ink:        #1a1510;
+      --ink-light:  #4a3f35;
+      --ink-faint:  #8a7d70;
+      --amber:      #c8862a;
+      --amber-dark: #9e6820;
+      --amber-glow: rgba(200, 134, 42, 0.12);
+      --rust:       #b54a2e;
+      --card-bg:    #fffdf8;
+      --shadow-sm:  0 2px 8px rgba(26,21,16,0.08);
+      --shadow-md:  0 8px 32px rgba(26,21,16,0.12);
+      --shadow-lg:  0 20px 60px rgba(26,21,16,0.16);
+      --radius:     4px;
+      --radius-lg:  8px;
+      --transition: 0.25s ease;
+    }
+
+    /* ===================================================
+       RESET & BASE
+       =================================================== */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background-color: var(--cream);
+      color: var(--ink);
+      min-height: 100vh;
+      /* Subtle paper texture via repeating gradient */
+      background-image:
+        repeating-linear-gradient(
+          0deg,
+          transparent,
+          transparent 28px,
+          rgba(180,160,120,0.05) 28px,
+          rgba(180,160,120,0.05) 29px
+        );
+    }
+
+    /* ===================================================
+       HEADER
+       =================================================== */
+    header {
+      background-color: var(--ink);
+      background-image:
+        radial-gradient(ellipse at 20% 50%, rgba(200,134,42,0.08) 0%, transparent 60%),
+        radial-gradient(ellipse at 80% 50%, rgba(181,74,46,0.06) 0%, transparent 60%);
+      padding: 3rem 2rem 2.5rem;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Decorative top rule */
+    header::before {
+      content: '';
+      display: block;
+      width: 80px;
+      height: 2px;
+      background: var(--amber);
+      margin: 0 auto 1.5rem;
+    }
+
+    .header-eyebrow {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.7rem;
+      font-weight: 500;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      color: var(--amber);
+      margin-bottom: 0.75rem;
+    }
+
+    header h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(2.4rem, 5vw, 4rem);
+      font-weight: 700;
+      color: var(--cream);
+      line-height: 1.1;
+      letter-spacing: -0.01em;
+    }
+
+    header h1 em {
+      font-style: italic;
+      color: var(--amber);
+    }
+
+    .header-tagline {
+      margin-top: 0.75rem;
+      font-size: 0.95rem;
+      font-weight: 300;
+      color: var(--ink-faint);
+      letter-spacing: 0.02em;
+    }
+
+    /* Decorative bottom rule */
+    header::after {
+      content: '✦ Open Library ✦';
+      display: block;
+      margin-top: 1.5rem;
+      font-size: 0.65rem;
+      letter-spacing: 0.3em;
+      color: rgba(200,134,42,0.4);
+    }
+
+    /* ===================================================
+       SEARCH SECTION
+       =================================================== */
+    .search-section {
+      max-width: 700px;
+      margin: 0 auto;
+      padding: 2.5rem 1.5rem 1rem;
+    }
+
+    /* The search form wrapper */
+    .search-form {
+      display: flex;
+      gap: 0;
+      border: 1.5px solid var(--ink);
+      border-radius: var(--radius);
+      overflow: hidden;
+      background: var(--card-bg);
+      box-shadow: var(--shadow-md);
+      transition: box-shadow var(--transition);
+    }
+
+    .search-form:focus-within {
+      box-shadow: var(--shadow-lg), 0 0 0 3px var(--amber-glow);
+    }
+
+    .search-input {
+      flex: 1;
+      padding: 1rem 1.25rem;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 1rem;
+      font-weight: 400;
+      color: var(--ink);
+      background: transparent;
+      border: none;
+      outline: none;
+    }
+
+    .search-input::placeholder {
+      color: var(--ink-faint);
+      font-style: italic;
+    }
+
+    .search-btn {
+      padding: 0.9rem 1.75rem;
+      background: var(--ink);
+      color: var(--cream);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.85rem;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      border: none;
+      cursor: pointer;
+      transition: background var(--transition), color var(--transition);
+      white-space: nowrap;
+    }
+
+    .search-btn:hover {
+      background: var(--amber);
+      color: var(--ink);
+    }
+
+    /* Search hint tags below the bar */
+    .search-hints {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-top: 1rem;
+      align-items: center;
+    }
+
+    .search-hints span {
+      font-size: 0.75rem;
+      color: var(--ink-faint);
+    }
+
+    .hint-tag {
+      display: inline-block;
+      padding: 0.2rem 0.65rem;
+      border: 1px solid var(--parchment);
+      border-radius: 100px;
+      font-size: 0.75rem;
+      color: var(--ink-light);
+      background: var(--parchment);
+      cursor: pointer;
+      transition: border-color var(--transition), background var(--transition);
+    }
+
+    .hint-tag:hover {
+      border-color: var(--amber);
+      background: var(--amber-glow);
+      color: var(--amber-dark);
+    }
+
+    /* ===================================================
+       RESULTS HEADER
+       =================================================== */
+    .results-meta {
+      max-width: 1200px;
+      margin: 2rem auto 1rem;
+      padding: 0 1.5rem;
+      display: flex;
+      align-items: baseline;
+      gap: 0.75rem;
+    }
+
+    .results-meta h2 {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.4rem;
+      font-weight: 400;
+      color: var(--ink);
+    }
+
+    .results-meta h2 em {
+      font-style: italic;
+      color: var(--amber-dark);
+    }
+
+    .results-count {
+      font-size: 0.8rem;
+      color: var(--ink-faint);
+      font-weight: 300;
+    }
+
+    /* ===================================================
+       DIVIDER
+       =================================================== */
+    .divider {
+      max-width: 1200px;
+      margin: 0 auto 2rem;
+      padding: 0 1.5rem;
+      border: none;
+      border-top: 1px solid var(--parchment);
+    }
+
+    /* ===================================================
+       BOOK GRID
+       =================================================== */
+    .book-grid {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 1.5rem 4rem;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+      gap: 1.75rem;
+    }
+
+    /* ===================================================
+       BOOK CARD
+       =================================================== */
+    .book-card {
+      background: var(--card-bg);
+      border: 1px solid rgba(26,21,16,0.08);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow-sm);
+      transition: transform var(--transition), box-shadow var(--transition), border-color var(--transition);
+      animation: fadeUp 0.4s ease both;
+    }
+
+    /* Staggered fade-up animation for cards */
+    .book-card:nth-child(1)  { animation-delay: 0.05s; }
+    .book-card:nth-child(2)  { animation-delay: 0.10s; }
+    .book-card:nth-child(3)  { animation-delay: 0.15s; }
+    .book-card:nth-child(4)  { animation-delay: 0.20s; }
+    .book-card:nth-child(5)  { animation-delay: 0.25s; }
+    .book-card:nth-child(6)  { animation-delay: 0.30s; }
+    .book-card:nth-child(7)  { animation-delay: 0.35s; }
+    .book-card:nth-child(8)  { animation-delay: 0.40s; }
+    .book-card:nth-child(9)  { animation-delay: 0.45s; }
+    .book-card:nth-child(10) { animation-delay: 0.50s; }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .book-card:hover {
+      transform: translateY(-5px);
+      box-shadow: var(--shadow-md);
+      border-color: rgba(200,134,42,0.3);
+    }
+
+    /* --- Cover Image Area --- */
+    .card-cover {
+      width: 100%;
+      aspect-ratio: 2 / 3;
+      overflow: hidden;
+      background: var(--parchment);
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .card-cover img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.4s ease;
+    }
+
+    .book-card:hover .card-cover img {
+      transform: scale(1.04);
+    }
+
+    /* Placeholder shown when no cover image is available */
+    .cover-placeholder {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      background:
+        linear-gradient(135deg, var(--parchment) 0%, #ddd4bb 100%);
+      color: var(--ink-faint);
+    }
+
+    .cover-placeholder .placeholder-icon {
+      font-size: 2.5rem;
+      opacity: 0.5;
+    }
+
+    .cover-placeholder .placeholder-text {
+      font-size: 0.65rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      font-weight: 500;
+      opacity: 0.6;
+    }
+
+    /* --- Card Body --- */
+    .card-body {
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      gap: 0.35rem;
+    }
+
+    .card-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 0.95rem;
+      font-weight: 700;
+      line-height: 1.35;
+      color: var(--ink);
+      /* Limit to 3 lines */
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .card-author {
+      font-size: 0.78rem;
+      color: var(--ink-light);
+      font-weight: 400;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .card-author strong {
+      font-weight: 500;
+    }
+
+    .card-year {
+      margin-top: auto;
+      padding-top: 0.75rem;
+      font-size: 0.7rem;
+      letter-spacing: 0.06em;
+      color: var(--ink-faint);
+      font-weight: 300;
+      border-top: 1px solid var(--parchment);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .card-year .year-badge {
+      background: var(--amber-glow);
+      color: var(--amber-dark);
+      padding: 0.1rem 0.5rem;
+      border-radius: 100px;
+      font-weight: 500;
+    }
+
+    /* Link overlay that makes the entire card clickable */
+    .card-link {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+    }
+
+    .card-cover { position: relative; }
+
+    /* ===================================================
+       EMPTY STATE / ERROR
+       =================================================== */
+    .empty-state {
+      max-width: 480px;
+      margin: 4rem auto;
+      text-align: center;
+      padding: 0 1.5rem;
+      animation: fadeUp 0.4s ease both;
+    }
+
+    .empty-state .empty-icon {
+      font-size: 3.5rem;
+      margin-bottom: 1rem;
+      opacity: 0.4;
+    }
+
+    .empty-state h3 {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.4rem;
+      font-weight: 400;
+      color: var(--ink);
+      margin-bottom: 0.5rem;
+    }
+
+    .empty-state p {
+      font-size: 0.9rem;
+      color: var(--ink-faint);
+      line-height: 1.6;
+    }
+
+    /* ===================================================
+       WELCOME STATE (no search yet)
+       =================================================== */
+    .welcome-section {
+      max-width: 600px;
+      margin: 3rem auto 4rem;
+      padding: 0 1.5rem;
+      text-align: center;
+      animation: fadeUp 0.5s ease both;
+    }
+
+    .welcome-section .welcome-rule {
+      width: 40px;
+      height: 1px;
+      background: var(--amber);
+      margin: 0 auto 2rem;
+    }
+
+    .welcome-section p {
+      font-size: 0.95rem;
+      color: var(--ink-light);
+      line-height: 1.8;
+      font-weight: 300;
+    }
+
+    .welcome-section .welcome-categories {
+      margin-top: 2rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      justify-content: center;
+    }
+
+    .category-pill {
+      padding: 0.45rem 1rem;
+      border: 1px solid var(--parchment);
+      border-radius: 100px;
+      font-size: 0.82rem;
+      color: var(--ink-light);
+      background: var(--parchment);
+      cursor: pointer;
+      transition: all var(--transition);
+    }
+
+    .category-pill:hover {
+      background: var(--ink);
+      color: var(--cream);
+      border-color: var(--ink);
+    }
+
+    /* ===================================================
+       FOOTER
+       =================================================== */
+    footer {
+      border-top: 1px solid var(--parchment);
+      padding: 2rem 1.5rem;
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--ink-faint);
+      font-weight: 300;
+      letter-spacing: 0.05em;
+    }
+
+    footer a {
+      color: var(--amber-dark);
+      text-decoration: none;
+    }
+
+    footer a:hover { text-decoration: underline; }
+
+    /* ===================================================
+       RESPONSIVE
+       =================================================== */
+    @media (max-width: 600px) {
+      header { padding: 2rem 1rem 1.75rem; }
+      .book-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 1rem; }
+      .search-btn { padding: 0.9rem 1rem; font-size: 0.8rem; }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- ===================== HEADER ===================== -->
+  <header>
+    <p class="header-eyebrow">A Public Library Catalogue</p>
+    <h1>The <em>Catalogue</em></h1>
+    <p class="header-tagline">Millions of books, one search away</p>
+  </header>
+
+  <!-- ===================== SEARCH BAR ===================== -->
+  <section class="search-section">
+    <!--
+      Method POST sends the form data to our Flask route.
+      Flask reads request.form.get("query") in app.py.
+    -->
+    <form class="search-form" method="POST" action="/">
+      <input
+        class="search-input"
+        type="text"
+        name="query"
+        id="query"
+        placeholder="Search by title, author, or ISBN…"
+        value="{{ query }}"
+        autocomplete="off"
+        autofocus
+      />
+      <button class="search-btn" type="submit">Search</button>
+    </form>
+
+    <!-- Quick-search hint tags -->
+    <div class="search-hints">
+      <span>Try:</span>
+      <span class="hint-tag" onclick="fillSearch('Dune')">Dune</span>
+      <span class="hint-tag" onclick="fillSearch('George Orwell')">George Orwell</span>
+      <span class="hint-tag" onclick="fillSearch('The Great Gatsby')">The Great Gatsby</span>
+      <span class="hint-tag" onclick="fillSearch('Chinua Achebe')">Chinua Achebe</span>
+    </div>
+  </section>
+
+  <!-- ===================== RESULTS ===================== -->
+
+  {# Jinja2 conditional blocks — rendered on the server by Flask #}
+
+  {% if error %}
+    <!-- Error / No Results State -->
+    <div class="empty-state">
+      <div class="empty-icon">📭</div>
+      <h3>Nothing found</h3>
+      <p>{{ error }}</p>
+    </div>
+
+  {% elif books %}
+    <!-- Results Heading -->
+    <div class="results-meta">
+      <h2>Results for <em>"{{ query }}"</em></h2>
+      <span class="results-count">{{ books | length }} books</span>
+    </div>
+    <hr class="divider" />
+
+    <!-- Book Grid -->
+    <div class="book-grid">
+      {% for book in books %}
+      <article class="book-card">
+
+        <!-- Cover Image -->
+        <div class="card-cover">
+          <!-- Opens the book's page on Open Library -->
+          <a class="card-link" href="{{ book.open_library_url }}" target="_blank" rel="noopener"
+             aria-label="View '{{ book.title }}' on Open Library"></a>
+
+          {% if book.cover_url %}
+            <img
+              src="{{ book.cover_url }}"
+              alt="Cover of {{ book.title }}"
+              loading="lazy"
+              onerror="this.parentElement.innerHTML='<div class=\'cover-placeholder\'><span class=\'placeholder-icon\'>📖</span><span class=\'placeholder-text\'>No Cover</span></div>'"
+            />
+          {% else %}
+            <div class="cover-placeholder">
+              <span class="placeholder-icon">📖</span>
+              <span class="placeholder-text">No Cover</span>
+            </div>
+          {% endif %}
+        </div>
+
+        <!-- Card Text Body -->
+        <div class="card-body">
+          <h3 class="card-title">{{ book.title }}</h3>
+          <p class="card-author"><strong>{{ book.author_display }}</strong></p>
+
+          <div class="card-year">
+            <span>First published</span>
+            {% if book.publish_year %}
+              <span class="year-badge">{{ book.publish_year }}</span>
+            {% else %}
+              <span class="year-badge">—</span>
+            {% endif %}
+          </div>
+        </div>
+
+      </article>
+      {% endfor %}
+    </div>
+
+  {% else %}
+    <!-- Welcome state shown before any search -->
+    <div class="welcome-section">
+      <div class="welcome-rule"></div>
+      <p>
+        Search across millions of books from the <strong>Open Library</strong> catalogue.
+        Find titles by name, explore an author's body of work, or look up a specific ISBN.
+      </p>
+      <div class="welcome-categories">
+        <span class="category-pill" onclick="fillSearch('Science Fiction')">Science Fiction</span>
+        <span class="category-pill" onclick="fillSearch('African Literature')">African Literature</span>
+        <span class="category-pill" onclick="fillSearch('Python programming')">Python</span>
+        <span class="category-pill" onclick="fillSearch('History')">History</span>
+        <span class="category-pill" onclick="fillSearch('Philosophy')">Philosophy</span>
+        <span class="category-pill" onclick="fillSearch('Nobel Prize literature')">Nobel Prize</span>
+      </div>
+    </div>
+  {% endif %}
+
+  <!-- ===================== FOOTER ===================== -->
+  <footer>
+    Powered by the <a href="https://openlibrary.org" target="_blank" rel="noopener">Open Library API</a>
+    &nbsp;·&nbsp; Built with Flask &amp; Python
+  </footer>
+
+  <!-- ===================== JAVASCRIPT ===================== -->
+  <script>
+    /**
+     * fillSearch(term)
+     * Fills the search input with a predefined term and submits the form,
+     * so users can click the hint tags or category pills to search instantly.
+     */
+    function fillSearch(term) {
+      const input = document.getElementById('query');
+      input.value = term;
+      input.closest('form').submit();
+    }
+  </script>
+
+</body>
+</html>
